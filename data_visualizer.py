@@ -51,6 +51,13 @@ class FlyCountVisualizer:
         if not required_keys.issubset(data.keys()):
             raise ValueError(f"Invalid JSON structure: missing required keys {required_keys}")
 
+        # Check if this is new tracking format
+        stats = data.get('statistics', {})
+        if 'unique_flies_detected' not in stats and 'total_detections' in stats:
+            # Convert old format to new format for compatibility
+            data['statistics']['unique_flies_detected'] = stats.get('total_detections', 0)
+            data['statistics']['total_track_events'] = len(data.get('detection_log', []))
+
         return data
 
     def load_data(self):
@@ -82,13 +89,14 @@ class FlyCountVisualizer:
         session = self.data.get('session_info', {})
         stats = self.data.get('statistics', {})
 
-        ax1.text(0.1, 0.8, f"Total Flies Detected: {stats.get('total_detections', 0)}",
+        unique_flies = stats.get('unique_flies_detected', stats.get('total_detections', 0))
+        ax1.text(0.1, 0.8, f"Unique Flies Detected: {unique_flies}",
                 fontsize=14, fontweight='bold')
         ax1.text(0.1, 0.6, f"Session Duration: {session.get('duration_formatted', 'Unknown')}",
                 fontsize=12)
         ax1.text(0.1, 0.4, f"Average Rate: {stats.get('average_per_minute', 0):.1f} flies/min",
                 fontsize=12)
-        ax1.text(0.1, 0.2, f"Average Rate: {stats.get('average_per_hour', 0):.1f} flies/hour",
+        ax1.text(0.1, 0.2, f"Track Events: {stats.get('total_track_events', len(self.data.get('detection_log', [])))}",
                 fontsize=12)
         ax1.set_xlim(0, 1)
         ax1.set_ylim(0, 1)
@@ -178,8 +186,10 @@ class FlyCountVisualizer:
         report.append(f"  Duration: {session.get('duration_formatted', 'Unknown')}")
         report.append("")
 
+        unique_flies = stats.get('unique_flies_detected', stats.get('total_detections', 0))
         report.append("DETECTION RESULTS:")
-        report.append(f"  Total flies detected: {stats.get('total_detections', 0)}")
+        report.append(f"  Unique flies detected: {unique_flies}")
+        report.append(f"  Total tracking events: {stats.get('total_track_events', len(self.data.get('detection_log', [])))}")
         report.append(f"  Average per minute: {stats.get('average_per_minute', 0):.2f}")
         report.append(f"  Average per hour: {stats.get('average_per_hour', 0):.2f}")
         report.append("")
@@ -213,14 +223,14 @@ class FlyCountVisualizer:
                 report.append("")
 
         report.append("RECOMMENDATIONS:")
-        total_flies = stats.get('total_detections', 0)
-        if total_flies == 0:
+        unique_flies = stats.get('unique_flies_detected', stats.get('total_detections', 0))
+        if unique_flies == 0:
             report.append("  • No flies detected - system may need calibration")
             report.append("  • Check camera positioning and detection sensitivity")
-        elif total_flies < 5:
+        elif unique_flies < 5:
             report.append("  • Low fly activity detected")
             report.append("  • Consider longer monitoring periods")
-        elif total_flies < 20:
+        elif unique_flies < 20:
             report.append("  • Moderate fly activity detected")
             report.append("  • Monitor during different times of day")
         else:
@@ -242,7 +252,8 @@ class FlyCountVisualizer:
 
         # Print key findings
         print("\n=== FLY COUNTING RESULTS ===")
-        print(f"Total flies detected: {stats.get('total_detections', 0)}")
+        unique_flies = stats.get('unique_flies_detected', stats.get('total_detections', 0))
+        print(f"Unique flies detected: {unique_flies}")
         print(f"Session duration: {session.get('duration_formatted', 'Unknown')}")
         print(f"Average rate: {stats.get('average_per_minute', 0):.1f} flies/minute")
         print(f"Report saved to: {report_filename}")

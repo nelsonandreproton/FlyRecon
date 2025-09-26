@@ -8,9 +8,10 @@ A secure, computer vision-based system to count flies detected by camera with ul
 
 ## Features
 
+- **Advanced Object Tracking** - Each fly gets unique ID and color, prevents duplicate counting
 - **Ultra-strict detection** - Specifically tuned to ignore human movement, hair, and clothing
 - **Mobile camera support** - Use Android phones with IP Webcam app
-- **Real-time counting** with live statistics display
+- **Real-time tracking display** with colored bounding boxes and IDs
 - **Secure file handling** - Protection against path traversal and injection attacks
 - **Data visualization** - Generate charts and comprehensive reports
 - **Background stabilization** - Waits for stable background before detection
@@ -60,16 +61,17 @@ python3 data_visualizer.py --data-file custom_data.json
 While running the fly counter:
 - **'q'** or **ESC** - Quit and show summary
 - **'s'** - Save current data
-- **'r'** - Reset counter
-- **'+'** - Increase sensitivity
-- **'-'** - Decrease sensitivity
+- **'r'** - Reset counter and tracking
+- **'+'** - Increase sensitivity (lower darkness threshold)
+- **'-'** - Decrease sensitivity (higher darkness threshold)
 
 ### Important Usage Notes
-1. **Stay completely out of camera view** during counting
-2. **Wait for "READY" status** (first 100 frames for background stabilization)
-3. **Position camera** where flies are expected, avoid high-traffic areas
+1. **Wait for "READY" status** (first 150 frames for background stabilization)
+2. **Position camera** where flies are expected
+3. **Normal activity OK** - system filters out cats, people, shadows automatically
 4. **Maintain consistent lighting** for optimal detection
-5. **Run for at least 30 minutes** for meaningful data
+5. **Watch color coding**: GREEN boxes = confirmed flies, RED boxes = other movement
+6. **Run for at least 30 minutes** for meaningful behavioral analysis
 
 ### Mobile Phone Setup (Android)
 1. Install **"IP Webcam"** app from Google Play Store
@@ -78,16 +80,35 @@ While running the fly counter:
 4. Run fly counter, select **Option 2**
 5. Enter **only the last number** (e.g., `157`)
 
-## Detection Algorithm
+## Fly-Specific Detection Algorithm
 
-The system uses ultra-strict computer vision parameters:
-- **Size**: 4-12 pixel area, maximum 8x8 pixel dimensions
-- **Shape**: Nearly circular (aspect ratio 0.7-1.4)
-- **Isolation**: Must not be part of larger movement patterns
-- **Background**: 100-frame stabilization period
-- **Noise filtering**: Multiple morphological operations and blur filters
+### Fly Characteristics Detection
+The system identifies flies by their unique behavioral and visual characteristics:
 
-This conservative approach may miss some flies but virtually eliminates false positives from human movement, hair, or clothing.
+**Visual Properties:**
+- **Darkness**: Flies are typically darker than background (adjustable threshold)
+- **Size filtering**: 2-500 pixel area (accommodates flies at different distances)
+- **Large object rejection**: Eliminates cats, shadows, clouds (>100px dimensions)
+
+**Behavioral Analysis:**
+- **Movement speed**: 2-100 pixels/frame (typical fly speed range)
+- **Erratic movement**: Frequent direction changes (>30% direction changes >60°)
+- **Persistence**: Tracks behavior over 10 frames before confirmation
+
+### Smart Tracking System
+- **Color coding**: 🟢 GREEN = confirmed flies, 🔴 RED = other movement
+- **Behavioral confirmation**: Objects must exhibit fly-like behavior to be counted
+- **Automatic filtering**: Cats, shadows, clouds rejected based on size/behavior
+- **Duplicate prevention**: Same fly tracked continuously, counted only once
+- **Background stability**: 150-frame stabilization period
+
+### What Gets Filtered Out:
+- **Cats & large animals**: Too large, wrong movement pattern
+- **Shadows & clouds**: Too large, slow/gradual movement
+- **Stationary objects**: No movement or too slow
+- **Hair & clothing**: Wrong movement pattern, typically lighter colored
+
+This approach specifically targets fly characteristics while rejecting common false positives.
 
 ## Output Files
 
@@ -98,10 +119,16 @@ This conservative approach may miss some flies but virtually eliminates false po
 ## Data Visualization
 
 The data visualizer provides:
-- **Session summary** with total counts and rates
+- **Session summary** with unique fly counts and tracking statistics
 - **Timeline charts** showing detection patterns over time
 - **Hourly distribution** analysis
-- **Detection burst analysis** for identifying activity peaks
+- **Track event analysis** for identifying activity peaks
+
+### New Tracking Metrics
+- **Unique flies detected**: Total number of individual flies seen
+- **Track events**: Individual tracking actions (new fly detected, track updated, etc.)
+- **Active tracks**: Number of flies currently being tracked
+- **Track persistence**: How long flies remain visible
 
 ```bash
 # Generate comprehensive report

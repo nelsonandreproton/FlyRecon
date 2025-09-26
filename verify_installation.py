@@ -40,7 +40,7 @@ def check_core_functionality():
     try:
         # Test imports
         from fly_counter import FlyCounter
-        from data_visualizer import FlyCountVisualizer
+        from data_visualizer import FlyCountVisualizer  # noqa: F401
 
         # Test security functions
         counter = FlyCounter.__new__(FlyCounter)
