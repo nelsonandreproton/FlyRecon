@@ -1,0 +1,9 @@
+# Computer vision and numerical computing
+opencv-python==4.8.1.78
+numpy==1.24.3
+
+# Data visualization and analysis
+matplotlib==3.7.2
+pandas==2.0.3
+
+# Note: requests removed as it's not used in the current codebase
